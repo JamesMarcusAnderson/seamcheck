@@ -1,38 +1,38 @@
-/*
- * seamcheck - cross-boundary hardware/firmware verification
- *
- * hwfw_model.c: the .hfw model text format and its parser.
- *
- * Format (one directive per line, '#' starts a comment):
- *
- *   clock <name> <period_ps>
- *   sync <clock_a> <clock_b>              # clocks are synchronous
- *   core clock <name>                      # firmware runs in this domain
- *   register <name> addr <hex> access <ro|rw|wo> reset <hex>
- *            domain <clock> busy <cycles> [window <window>]
- *   window <name> after <event> min <cycles> max <cycles>
- *   interrupt <name> domain <clock> priority <n> mode <level|edge> [sync]
- *   bootstage <name> check <check_id> next <stage|none>
- *   hwstate <name>
- *   event <cycle> assert <irq>
- *   event <cycle> deassert <irq>
- *   event <cycle> busy <register> <cycles>
- *   event <cycle> state <hwstate>
- *   event <cycle> reset
- *   step <cycle> write <register> <hexvalue>
- *   step <cycle> read <register>
- *   step <cycle> wait <cycles>
- *   step <cycle> irq_enable <irq>
- *   step <cycle> irq_disable <irq>
- *   step <cycle> handle <irq>
- *   step <cycle> check <check_id>
- *   step <cycle> handoff <stage>
- *   step <cycle> sync <register|irq>
- *   step <cycle> crit_enter
- *   step <cycle> crit_exit
- *
- * Everything is original work, written from scratch.
- */
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #include "hwfw.h"
 
@@ -65,9 +65,9 @@ void hwfw_model_init(HfwModel *m)
     m->in_crit = 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Small parsing helpers                                               */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 static int parse_ulong(const char *s, unsigned long *out)
 {
@@ -95,8 +95,8 @@ static int parse_int(const char *s, int *out)
     return 0;
 }
 
-/* Split a line into whitespace-separated tokens. Returns token count.
- * Tokens point into the (modified) line buffer. */
+ 
+
 static int tokenize(char *line, char **tok, int max_tok)
 {
     int n = 0;
@@ -180,11 +180,11 @@ static int find_state(const HfwModel *m, const char *name)
     return -1;
 }
 
-/* ------------------------------------------------------------------ */
-/* Directive handlers                                                  */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
-/* Every handler returns 0 on success, -1 with a diagnostic in err. */
+ 
 typedef int (*HfwHandler)(HfwModel *m, char **tok, int n, int lineno,
                           char *err, size_t err_len);
 
@@ -254,8 +254,8 @@ static int h_register(HfwModel *m, char **tok, int n, int lineno,
     unsigned long addr, reset, busy;
     HfwAccess acc;
     int i;
-    /* register <name> addr <hex> access <ro|rw|wo> reset <hex>
-       domain <clock> busy <cycles> [window <window>] */
+     
+
     if (n != 12 && n != 14) {
         snprintf(err, err_len,
                  "line %d: expected 'register <name> addr <hex> access "
@@ -323,7 +323,7 @@ static int h_window(HfwModel *m, char **tok, int n, int lineno,
 {
     HfwWindow *w;
     unsigned long min_c, max_c;
-    /* window <name> after <event> min <cycles> max <cycles> */
+     
     if (n != 8 || strcmp(tok[2], "after") != 0 ||
         strcmp(tok[4], "min") != 0 || strcmp(tok[6], "max") != 0) {
         snprintf(err, err_len,
@@ -362,7 +362,7 @@ static int h_interrupt(HfwModel *m, char **tok, int n, int lineno,
     int prio;
     HfwIrqMode mode;
     int sync = 0;
-    /* interrupt <name> domain <clock> priority <n> mode <level|edge> [sync] */
+     
     if (n != 8 && n != 9) {
         snprintf(err, err_len,
                  "line %d: expected 'interrupt <name> domain <clock> "
@@ -410,7 +410,7 @@ static int h_interrupt(HfwModel *m, char **tok, int n, int lineno,
     q->priority = prio;
     q->mode = mode;
     q->sync = sync;
-    q->enabled = 1; /* interrupts start enabled */
+    q->enabled = 1;  
     m->n_irqs++;
     return 0;
 }
@@ -419,7 +419,7 @@ static int h_bootstage(HfwModel *m, char **tok, int n, int lineno,
                        char *err, size_t err_len)
 {
     HfwBootStage *s;
-    /* bootstage <name> check <check_id> next <stage|none> */
+     
     if (n != 6 || strcmp(tok[2], "check") != 0 ||
         strcmp(tok[4], "next") != 0) {
         snprintf(err, err_len,
@@ -472,10 +472,10 @@ static int h_event(HfwModel *m, char **tok, int n, int lineno,
     HfwEvent *e;
     unsigned long cycle, arg = 0;
     HfwEventKind kind;
-    /* event <cycle> assert|deassert <irq>
-       event <cycle> busy <register> <cycles>
-       event <cycle> state <hwstate>
-       event <cycle> reset */
+     
+
+
+
     if (n < 3) {
         snprintf(err, err_len, "line %d: malformed event", lineno);
         return -1;
@@ -527,9 +527,9 @@ static int h_step(HfwModel *m, char **tok, int n, int lineno,
     HfwStep *s;
     unsigned long cycle, arg = 0;
     HfwStepKind kind;
-    /* step <cycle> write <reg> <hex> | read <reg> | wait <cycles> |
-       irq_enable|irq_disable|handle|check|handoff|sync <name> |
-       crit_enter | crit_exit */
+     
+
+
     if (n < 3) {
         snprintf(err, err_len, "line %d: malformed step", lineno);
         return -1;
@@ -649,9 +649,9 @@ int hwfw_model_parse_file(HfwModel *m, const char *path,
     return hwfw_model_resolve(m, err, err_len);
 }
 
-/* ------------------------------------------------------------------ */
-/* Cross-reference resolution                                          */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 int hwfw_model_resolve(HfwModel *m, char *err, size_t err_len)
 {
@@ -687,7 +687,7 @@ int hwfw_model_resolve(HfwModel *m, char *err, size_t err_len)
         }
     }
     for (i = 0; i < m->n_windows; i++) {
-        /* The window event must be an interrupt or a hardware state. */
+         
         if (find_irq(m, m->windows[i].event) < 0 &&
             find_state(m, m->windows[i].event) < 0) {
             snprintf(err, err_len, "window '%s' names unknown event '%s'",
@@ -797,8 +797,8 @@ int hwfw_model_resolve(HfwModel *m, char *err, size_t err_len)
             break;
         }
     }
-    /* Driver steps must be in non-decreasing cycle order: the driver is a
-     * program, not a bag of timestamps. */
+     
+
     for (i = 1; i < m->n_steps; i++) {
         if (m->steps[i].cycle < m->steps[i - 1].cycle) {
             snprintf(err, err_len, "step %d is earlier than step %d; "

@@ -1,32 +1,32 @@
-/*
- * seamcheck - cross-boundary hardware/firmware verification
- *
- * hwfw_verify.c: the combined simulation and the five checkers.
- *
- * The verifier merges the hardware event timeline and the firmware
- * driver program into one deterministic timeline (hardware events
- * apply first at a shared cycle), walks it in order, and checks every
- * property the seam can break:
- *
- *   RACE         firmware touches a register while a transaction is
- *                in flight on it
- *   IRQ_MISSED   an asserted interrupt is never serviced
- *   IRQ_DOUBLE   a handler runs with nothing pending
- *   IRQ_ORDER    a lower-priority interrupt is handled while a higher
- *                one is pending
- *   IRQ_DISABLED a handler runs while its interrupt is disabled
- *   CDC          a register or interrupt crosses clock domains with
- *                no synchronizer and no declared sync relationship
- *   BOOT_CHECK   a boot handoff happens without the required check
- *   BOOT_ORDER   a boot handoff goes to the wrong stage
- *   WINDOW       a register is touched outside its legal timing window
- *
- * Every violation carries a counterexample trace: the last few
- * timeline entries before the violation, so the report names the
- * step, the register, and the cycle instead of just a verdict.
- *
- * Everything is original work, written from scratch.
- */
+ 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #include "hwfw.h"
 
@@ -35,14 +35,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* ------------------------------------------------------------------ */
-/* Trace ring buffer (last HFW_TRACE_DEPTH timeline entries)           */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef struct {
     char lines[HFW_TRACE_DEPTH][HFW_TRACE_LINE];
-    int head;  /* index of the oldest entry */
-    int count; /* entries currently held */
+    int head;   
+    int count;  
 } HfwTraceRing;
 
 static void trace_push(HfwTraceRing *r, const char *fmt, ...)
@@ -72,9 +72,9 @@ static void trace_snapshot(const HfwTraceRing *r, HfwViolation *v)
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Violation recording                                                 */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 static void add_violation(HfwReport *rep, const HfwTraceRing *ring,
                           HfwViolationKind kind, unsigned long cycle,
@@ -100,9 +100,9 @@ static void add_violation(HfwReport *rep, const HfwTraceRing *ring,
     trace_snapshot(ring, v);
 }
 
-/* ------------------------------------------------------------------ */
-/* Model lookups                                                       */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 static HfwRegister *find_reg(HfwModel *m, const char *name)
 {
@@ -149,9 +149,9 @@ static int check_done(const HfwModel *m, const char *check)
     return 0;
 }
 
-/* Copy a name through a local buffer: the source may point into the
- * model itself, and snprintf() straight into another field of the
- * same struct trips -Wrestrict, so the copy goes via a temp. */
+ 
+
+
 static void copy_name(char *dst, const char *src)
 {
     char tmp[HFW_NAME_LEN];
@@ -169,8 +169,8 @@ static void mark_check_done(HfwModel *m, const char *check)
     m->n_checks_done++;
 }
 
-/* One-shot synchronizer: armed by a `sync` step, consumed by the next
- * access / assertion of the named entity. Returns 1 if armed (consumes). */
+ 
+
 static int sync_consume(HfwModel *m, const char *name)
 {
     int i, j;
@@ -190,7 +190,7 @@ static void sync_arm(HfwModel *m, const char *name)
     int i;
     for (i = 0; i < m->n_sync_armed; i++)
         if (strcmp(m->sync_armed[i], name) == 0)
-            return; /* already armed */
+            return;  
     if (m->n_sync_armed >= HFW_MAX_REGS + HFW_MAX_IRQS)
         return;
     copy_name(m->sync_armed[m->n_sync_armed], name);
@@ -212,8 +212,8 @@ static int clocks_sync(const HfwModel *m, const char *a, const char *b)
     return 0;
 }
 
-/* A window's event has occurred: record the cycle. The event is an
- * interrupt assert or a hardware-state entry, named by window->event. */
+ 
+
 static void window_note_event(HfwModel *m, const char *event_name,
                               unsigned long cycle)
 {
@@ -226,8 +226,8 @@ static void window_note_event(HfwModel *m, const char *event_name,
     }
 }
 
-/* busy_by encoding: >= 0 is a driver step id, < 0 is a hardware event
- * id stored as -(event_id + 1). */
+ 
+
 static void busy_open(HfwRegister *r, unsigned long from, unsigned long until,
                       int by)
 {
@@ -246,9 +246,9 @@ static void busy_describe(const HfwRegister *r, char *buf, size_t len)
                  -r->busy_by - 1, r->busy_from);
 }
 
-/* ------------------------------------------------------------------ */
-/* Hardware event application                                          */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 static void apply_event(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
                         const HfwEvent *e)
@@ -258,9 +258,9 @@ static void apply_event(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
         HfwIrq *q = find_irq(m, e->target);
         trace_push(ring, "c%lu: hw assert %s", e->cycle, e->target);
         if (q == NULL)
-            break; /* unreachable: resolve() guarantees it exists */
-        /* Clock-domain crossing: the interrupt arrives from its own
-         * domain into the firmware's domain. */
+            break;  
+         
+
         if (strcmp(q->domain, m->core_clock) != 0 && !q->sync &&
             !clocks_sync(m, q->domain, m->core_clock) &&
             !sync_consume(m, q->name)) {
@@ -271,7 +271,7 @@ static void apply_event(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
                           q->domain, m->core_clock);
         }
         if (!q->enabled && q->mode == HFW_IRQ_EDGE) {
-            /* An edge asserted while disabled is lost outright. */
+             
             q->ever_asserted = 1;
             q->last_assert_cycle = e->cycle;
             q->missed_reported = 1;
@@ -350,12 +350,12 @@ static void apply_event(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* Driver step application                                             */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
-/* Shared register-access checks: race, timing window, clock-domain
- * crossing. Returns nothing; records violations into rep. */
+ 
+
 static void check_register_access(HfwModel *m, HfwReport *rep,
                                   HfwTraceRing *ring, HfwRegister *r,
                                   const HfwStep *s, int is_write)
@@ -462,8 +462,8 @@ static void apply_step(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
                           -1, q->name,
                           "handler ran at c%lu while %s was disabled",
                           s->cycle, q->name);
-            /* The handler ran anyway: clear the pending state so the
-             * report does not cascade into a spurious missed. */
+             
+
             q->pending = 0;
             q->serviced = 1;
             break;
@@ -504,7 +504,7 @@ static void apply_step(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
         if (stage == NULL)
             break;
         if (m->cur_stage[0] == '\0') {
-            /* First handoff must target the head of the chain. */
+             
             snprintf(expected_buf, HFW_NAME_LEN, "%s",
                      m->stages[0].name);
             expected = expected_buf;
@@ -556,13 +556,13 @@ static void apply_step(HfwModel *m, HfwReport *rep, HfwTraceRing *ring,
     }
 }
 
-/* ------------------------------------------------------------------ */
-/* The combined simulation                                             */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef struct {
     unsigned long cycle;
-    int is_event; /* 1 = hardware event, 0 = driver step */
+    int is_event;  
     int idx;
 } HfwTimelineEntry;
 
@@ -572,7 +572,7 @@ static int timeline_cmp(const void *a, const void *b)
     const HfwTimelineEntry *y = (const HfwTimelineEntry *)b;
     if (x->cycle != y->cycle)
         return x->cycle < y->cycle ? -1 : 1;
-    /* Hardware events apply before driver steps at a shared cycle. */
+     
     if (x->is_event != y->is_event)
         return x->is_event ? -1 : 1;
     return x->idx - y->idx;
@@ -614,8 +614,8 @@ int hwfw_verify(HfwModel *m, HfwReport *rep)
     }
     free(tl);
 
-    /* End of trace: anything still pending and never serviced was
-     * missed. */
+     
+
     for (i = 0; i < m->n_irqs; i++) {
         HfwIrq *q = &m->irqs[i];
         if (q->pending && !q->serviced && !q->missed_reported) {

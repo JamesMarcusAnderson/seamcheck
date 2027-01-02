@@ -1,14 +1,14 @@
-/*
- * seamcheck - cross-boundary hardware/firmware verification
- *
- * hwfw.h: the combined hardware + firmware model, the violation record,
- * and the counterexample trace. All original work, written from scratch.
- *
- * The model is deliberately small: it captures the seam between a hardware
- * block and its firmware driver - registers, interrupts, clock domains,
- * reset behaviour, timing windows, and the secure-boot handoff chain -
- * and nothing else. A verifier that cannot see the seam cannot check it.
- */
+ 
+
+
+
+
+
+
+
+
+
+
 
 #ifndef SEAMCHECK_HWFW_H
 #define SEAMCHECK_HWFW_H
@@ -19,10 +19,10 @@
 extern "C" {
 #endif
 
-/* ------------------------------------------------------------------ */
-/* Limits (fixed-size tables keep the tool dependency-free and        */
-/* deterministic: no allocator behaviour leaks into a verdict)        */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
+ 
 
 #define HFW_NAME_LEN   48
 #define HFW_MAX_CLOCKS 16
@@ -39,42 +39,42 @@ extern "C" {
 #define HFW_TRACE_DEPTH 8
 #define HFW_TRACE_LINE 160
 
-/* ------------------------------------------------------------------ */
-/* Hardware model                                                      */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef enum { HFW_ACC_RO, HFW_ACC_RW, HFW_ACC_WO } HfwAccess;
 typedef enum { HFW_IRQ_LEVEL, HFW_IRQ_EDGE } HfwIrqMode;
 
 typedef struct {
     char name[HFW_NAME_LEN];
-    unsigned long period_ps; /* informational; domain identity is the name */
+    unsigned long period_ps;  
 } HfwClock;
 
 typedef struct {
     char a[HFW_NAME_LEN];
     char b[HFW_NAME_LEN];
-} HfwSyncPair; /* two clocks declared synchronous: crossings are safe */
+} HfwSyncPair;  
 
 typedef struct {
     char name[HFW_NAME_LEN];
     unsigned long addr;
     HfwAccess access;
     unsigned long reset_value;
-    char domain[HFW_NAME_LEN]; /* clock name the register lives in */
-    unsigned long busy_cycles; /* hardware holds the register this long
-                                  after a write (transaction window) */
-    char window[HFW_NAME_LEN]; /* timing window name, or "" for none */
-    /* runtime state */
+    char domain[HFW_NAME_LEN];  
+    unsigned long busy_cycles;  
+
+    char window[HFW_NAME_LEN];  
+     
     unsigned long value;
-    unsigned long busy_until;  /* base cycle; 0 = not busy */
-    unsigned long busy_from;   /* cycle the current busy window opened */
-    int busy_by;               /* id of the event/step that opened it */
+    unsigned long busy_until;   
+    unsigned long busy_from;    
+    int busy_by;                
 } HfwRegister;
 
 typedef struct {
     char name[HFW_NAME_LEN];
-    char event[HFW_NAME_LEN]; /* irq name (assert) or hwstate name (entry) */
+    char event[HFW_NAME_LEN];  
     unsigned long min_cycles;
     unsigned long max_cycles;
 } HfwWindow;
@@ -82,39 +82,39 @@ typedef struct {
 typedef struct {
     char name[HFW_NAME_LEN];
     char domain[HFW_NAME_LEN];
-    int priority; /* higher number = higher priority */
+    int priority;  
     HfwIrqMode mode;
-    int sync; /* 1 = the crossing into firmware is synchronized */
-    /* runtime state */
+    int sync;  
+     
     int asserted;
     int pending;
     int enabled;
-    int serviced; /* 1 = the current assertion has been handled */
+    int serviced;  
     int ever_asserted;
-    int missed_reported; /* 1 = this assertion already reported missed */
+    int missed_reported;  
     unsigned long last_assert_cycle;
 } HfwIrq;
 
 typedef struct {
     char name[HFW_NAME_LEN];
-    char check[HFW_NAME_LEN]; /* check that must pass before entering this stage */
-    char next[HFW_NAME_LEN];  /* next stage name, or "none" */
+    char check[HFW_NAME_LEN];  
+    char next[HFW_NAME_LEN];   
 } HfwBootStage;
 
 typedef struct {
     char name[HFW_NAME_LEN];
 } HfwHwState;
 
-/* ------------------------------------------------------------------ */
-/* Hardware autonomous events (the timeline the firmware must survive) */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef enum {
-    HFW_EV_ASSERT,   /* target = irq name */
-    HFW_EV_DEASSERT, /* target = irq name */
-    HFW_EV_BUSY,     /* target = register name, arg = busy cycles */
-    HFW_EV_STATE,    /* target = hwstate name */
-    HFW_EV_RESET     /* target ignored: all registers to reset values */
+    HFW_EV_ASSERT,    
+    HFW_EV_DEASSERT,  
+    HFW_EV_BUSY,      
+    HFW_EV_STATE,     
+    HFW_EV_RESET      
 } HfwEventKind;
 
 typedef struct {
@@ -122,24 +122,24 @@ typedef struct {
     HfwEventKind kind;
     char target[HFW_NAME_LEN];
     unsigned long arg;
-    int id; /* sequence number, for trace references */
+    int id;  
 } HfwEvent;
 
-/* ------------------------------------------------------------------ */
-/* Firmware driver program (ordered steps on the same timeline)        */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef enum {
-    HFW_ST_WRITE,       /* target = register, arg = value */
-    HFW_ST_READ,        /* target = register */
-    HFW_ST_WAIT,        /* arg = cycles */
-    HFW_ST_IRQ_ENABLE,  /* target = irq */
-    HFW_ST_IRQ_DISABLE, /* target = irq */
-    HFW_ST_HANDLE,      /* target = irq: run its handler (ack + service) */
-    HFW_ST_CHECK,       /* target = check id: perform a boot check */
-    HFW_ST_HANDOFF,     /* target = boot stage: hand execution to it */
-    HFW_ST_SYNC,        /* target = register or irq: arm a synchronizer
-                           for the next access / assertion (one-shot) */
+    HFW_ST_WRITE,        
+    HFW_ST_READ,         
+    HFW_ST_WAIT,         
+    HFW_ST_IRQ_ENABLE,   
+    HFW_ST_IRQ_DISABLE,  
+    HFW_ST_HANDLE,       
+    HFW_ST_CHECK,        
+    HFW_ST_HANDOFF,      
+    HFW_ST_SYNC,         
+
     HFW_ST_CRIT_ENTER,
     HFW_ST_CRIT_EXIT
 } HfwStepKind;
@@ -149,15 +149,15 @@ typedef struct {
     HfwStepKind kind;
     char target[HFW_NAME_LEN];
     unsigned long arg;
-    int id; /* sequence number, for trace references */
+    int id;  
 } HfwStep;
 
-/* ------------------------------------------------------------------ */
-/* The combined model                                                  */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef struct {
-    char core_clock[HFW_NAME_LEN]; /* the clock domain the firmware runs in */
+    char core_clock[HFW_NAME_LEN];  
     int core_clock_set;
 
     HfwClock clocks[HFW_MAX_CLOCKS];
@@ -179,10 +179,10 @@ typedef struct {
     HfwStep steps[HFW_MAX_STEPS];
     int n_steps;
 
-    /* runtime */
+     
     char checks_done[HFW_MAX_CHECKS][HFW_NAME_LEN];
     int n_checks_done;
-    char cur_stage[HFW_NAME_LEN]; /* "" = before the first stage */
+    char cur_stage[HFW_NAME_LEN];  
     int in_crit;
     unsigned long window_last[HFW_MAX_WINDOWS];
     int window_seen[HFW_MAX_WINDOWS];
@@ -190,28 +190,28 @@ typedef struct {
     int n_sync_armed;
 } HfwModel;
 
-/* ------------------------------------------------------------------ */
-/* Violations and counterexample traces                                */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
 typedef enum {
-    HFW_V_RACE,         /* firmware touched a register mid-transaction */
-    HFW_V_IRQ_MISSED,   /* an asserted interrupt was never serviced */
-    HFW_V_IRQ_DOUBLE,   /* a handler ran with nothing pending */
-    HFW_V_IRQ_ORDER,    /* a lower-priority interrupt was handled first */
-    HFW_V_IRQ_DISABLED, /* a handler ran while its interrupt was disabled */
-    HFW_V_CDC,          /* unsynchronized clock-domain crossing */
-    HFW_V_BOOT_CHECK,   /* handoff without the required check */
-    HFW_V_BOOT_ORDER,   /* handoff to the wrong stage */
-    HFW_V_WINDOW        /* access outside the hardware's legal window */
+    HFW_V_RACE,          
+    HFW_V_IRQ_MISSED,    
+    HFW_V_IRQ_DOUBLE,    
+    HFW_V_IRQ_ORDER,     
+    HFW_V_IRQ_DISABLED,  
+    HFW_V_CDC,           
+    HFW_V_BOOT_CHECK,    
+    HFW_V_BOOT_ORDER,    
+    HFW_V_WINDOW         
 } HfwViolationKind;
 
 typedef struct {
     HfwViolationKind kind;
     unsigned long cycle;
-    int step_id;  /* -1 when the violation came from a hardware event */
-    int event_id; /* -1 when the violation came from a driver step */
-    char entity[HFW_NAME_LEN]; /* the register / irq / stage at fault */
+    int step_id;   
+    int event_id;  
+    char entity[HFW_NAME_LEN];  
     char detail[256];
     char trace[HFW_TRACE_DEPTH][HFW_TRACE_LINE];
     int n_trace;
@@ -220,39 +220,39 @@ typedef struct {
 typedef struct {
     HfwViolation items[HFW_MAX_VIOLATIONS];
     int n;
-    int dropped; /* violations beyond the table, counted not lost silently */
+    int dropped;  
 } HfwReport;
 
-/* Human-readable kind name, e.g. "RACE". */
+ 
 const char *hwfw_violation_kind_name(HfwViolationKind kind);
 
-/* ------------------------------------------------------------------ */
-/* Model construction / parsing                                        */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
-/* Zero a model and set sane defaults (all interrupts enabled). */
+ 
 void hwfw_model_init(HfwModel *m);
 
-/* Parse a .hfw model file. Returns 0 on success; on failure returns -1
- * and writes a one-line diagnostic (with line number) into err. */
+ 
+
 int hwfw_model_parse_file(HfwModel *m, const char *path,
                           char *err, size_t err_len);
 
-/* Resolve cross-references and check the model is well formed
- * (unknown names, duplicate names, missing core clock). Returns 0 on
- * success, -1 with a diagnostic in err on failure. */
+ 
+
+
 int hwfw_model_resolve(HfwModel *m, char *err, size_t err_len);
 
-/* ------------------------------------------------------------------ */
-/* Verification                                                        */
-/* ------------------------------------------------------------------ */
+ 
+ 
+ 
 
-/* Run the combined simulation and fill rep with every violation found.
- * Returns the number of violations (0 = the design is clean). */
+ 
+
 int hwfw_verify(HfwModel *m, HfwReport *rep);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif /* SEAMCHECK_HWFW_H */
+#endif  

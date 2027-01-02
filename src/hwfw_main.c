@@ -1,15 +1,15 @@
-/*
- * seamcheck - cross-boundary hardware/firmware verification
- *
- * hwfw_main.c: command-line front end.
- *
- * Usage: seamcheck <model.hfw>
- *
- * Exit codes: 0 = the design is clean, 1 = violations found,
- *             2 = usage error or model parse error.
- *
- * Everything is original work, written from scratch.
- */
+ 
+
+
+
+
+
+
+
+
+
+
+
 
 #include "hwfw.h"
 
