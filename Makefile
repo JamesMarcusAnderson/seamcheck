@@ -1,1 +1,28 @@
-IyBzZWFtY2hlY2sgLSBjcm9zcy1ib3VuZGFyeSBoYXJkd2FyZS9maXJtd2FyZSB2ZXJpZmljYXRpb24KIyBQdXJlIEMxMSwgemVybyBkZXBlbmRlbmNpZXMuIE9yaWdpbmFsIHdvcmssIHdyaXR0ZW4gZnJvbSBzY3JhdGNoLgoKQ0MgICAgICA/PSBjYwpDRkxBR1MgID89IC1zdGQ9YzExIC1XYWxsIC1XZXh0cmEgLVdlcnJvciAtTzIKQlVJTEQgICA6PSBidWlsZApCSU4gICAgIDo9ICQoQlVJTEQpL3NlYW1jaGVjawoKU1JDUyA6PSBzcmMvaHdmd19tb2RlbC5jIHNyYy9od2Z3X3ZlcmlmeS5jIHNyYy9od2Z3X21haW4uYwpPQkpTIDo9ICQoU1JDUzpzcmMvJS5jPSQoQlVJTEQpLyUubykKCmFsbDogJChCSU4pCgokKEJJTik6ICQoT0JKUykKCSQoQ0MpICQoQ0ZMQUdTKSAtbyAkQCAkKE9CSlMpCgokKEJVSUxEKS8lLm86IHNyYy8lLmMgc3JjL2h3ZncuaAoJQG1rZGlyIC1wICQoQlVJTEQpCgkkKENDKSAkKENGTEFHUykgLWMgJDwgLW8gJEAKCnRlc3Q6ICQoQklOKQoJYmFzaCAuL3Rlc3RzL3J1bl90ZXN0cy5zaAoKYXNhbjogQ0ZMQUdTID0gLXN0ZD1jMTEgLVdhbGwgLVdleHRyYSAtV2Vycm9yIC1PMSAtZyAtZnNhbml0aXplPWFkZHJlc3MsdW5kZWZpbmVkCmFzYW46IGNsZWFuIGFsbCB0ZXN0CgpjbGVhbjoKCXJtIC1yZiAkKEJVSUxEKQoKLlBIT05ZOiBhbGwgdGVzdCBhc2FuIGNsZWFuCg==
+
+CC      ?= cc
+CFLAGS  ?= -std=c11 -Wall -Wextra -Werror -O2
+BUILD   := build
+BIN     := $(BUILD)/seamcheck
+
+SRCS := src/hwfw_model.c src/hwfw_verify.c src/hwfw_main.c
+OBJS := $(SRCS:src/%.c=$(BUILD)/%.o)
+
+all: $(BIN)
+
+$(BIN): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $(OBJS)
+
+$(BUILD)/%.o: src/%.c src/hwfw.h
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+test: $(BIN)
+	bash ./tests/run_tests.sh
+
+asan: CFLAGS = -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined
+asan: clean all test
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: all test asan clean
