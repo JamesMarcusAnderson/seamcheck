@@ -26,3 +26,6 @@ clean:
 	rm -rf $(BUILD)
 
 .PHONY: all test asan clean
+
+autonomy:
+	sh autonomy/run.sh
